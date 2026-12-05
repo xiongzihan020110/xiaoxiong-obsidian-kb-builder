@@ -5,6 +5,8 @@
 仓库地址：`https://github.com/xiongzihan020110/xiaoxiong-obsidian-kb-builder.git`  
 技能目录名：`xiaoxiong-obsidian-kb-builder`（必须保持一致）
 
+**首次安装（这个技能还没装进当前 AI）**：用户输入的是「安装 xiaoxiong-obsidian-kb-builder，仓库地址 https://github.com/xiongzihan020110/xiaoxiong-obsidian-kb-builder.git …」。此时 AI 还没有本技能可触发，直接按本文件第 1~3 步 clone/验证即可；安装完以后，再输入「安装 xiaoxiong-obsidian-kb-builder」就能走短句自更新。
+
 ## 第 1 步：确定当前 AI 的 skills 根目录
 
 按优先级探测：

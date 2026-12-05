@@ -18,26 +18,26 @@
 
 > 前提：那个 AI 里**已经装过**本技能（哪怕旧版本），这样它才能识别这句触发词。
 
-## 全新 AI / 首次安装：带地址的一句话
+## 全新 AI / 首次安装：安装 + 名称 + 地址
 
-目标：你在任何支持「Agent Skill / 技能目录」且能执行终端命令的 AI 里，只输入下面这一句，它就会把本技能安装好。
+同样以「安装 xiaoxiong-obsidian-kb-builder」开头，只是多给一个仓库地址，让还没装过技能的 AI 也能找到来源。
 
-## 推荐的一句话
+### 推荐的一句话
 
-```
-请安装 xiaoxiong-obsidian-kb-builder 技能：从 https://github.com/xiongzihan020110/xiaoxiong-obsidian-kb-builder.git 下载，并安装到当前 AI 的用户级 skills 目录；目录名保持 xiaoxiong-obsidian-kb-builder。如果不知道技能目录在哪，先问我用的是哪种 AI。
-```
-
-## WorkBuddy 专用一句话
-
-```
-把 https://github.com/xiongzihan020110/xiaoxiong-obsidian-kb-builder.git 安装到我的 WorkBuddy 用户级 skills 目录，技能名 xiaoxiong-obsidian-kb-builder，安装后确认 SKILL.md 存在。
+```text
+安装 xiaoxiong-obsidian-kb-builder，仓库地址 https://github.com/xiongzihan020110/xiaoxiong-obsidian-kb-builder.git，装到当前 AI 的用户级 skills 目录，目录名保持 xiaoxiong-obsidian-kb-builder。不知道目录就先问我用哪种 AI。
 ```
 
-##  Claude Code / Cursor 等专用一句话
+### WorkBuddy 专用一句话
 
+```text
+安装 xiaoxiong-obsidian-kb-builder，仓库地址 https://github.com/xiongzihan020110/xiaoxiong-obsidian-kb-builder.git，装到 WorkBuddy 用户级 skills 目录，装完确认 SKILL.md 存在。
 ```
-把 https://github.com/xiongzihan020110/xiaoxiong-obsidian-kb-builder.git 克隆到我的用户级 skills 目录（~/.claude/skills/xiaoxiong-obsidian-kb-builder 或项目 .claude/skills/xiaoxiong-obsidian-kb-builder），安装后确认 SKILL.md 存在。
+
+### Claude Code / Cursor 等专用一句话
+
+```text
+安装 xiaoxiong-obsidian-kb-builder，仓库地址 https://github.com/xiongzihan020110/xiaoxiong-obsidian-kb-builder.git，装到 ~/.claude/skills/xiaoxiong-obsidian-kb-builder（或项目 .claude/skills 下），装完确认 SKILL.md 存在。
 ```
 
 ## 如果 AI 只会搜索技能市场
