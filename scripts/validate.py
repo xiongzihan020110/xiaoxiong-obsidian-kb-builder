@@ -14,7 +14,7 @@
 
 退出码: 0 = 全部通过, 1 = 有错误
 """
-import sys, re
+import sys, re, json
 from pathlib import Path
 
 CHAPTER_PREFIXES = ('01', '02', '03', '04', '05', '06', '07', '08', '09')
@@ -37,6 +37,10 @@ def check_links(files, base, anchors, titles):
         for lk in re.findall(r'\[\[([^\]]+)\]\]', txt):
             total += 1
             target = lk.replace('\\|', '|').split('|')[0].strip()
+            if target.lower().endswith('.canvas'):
+                if not (base / target).exists():
+                    broken.append((f.name, target, 'no canvas'))
+                continue
             if '#' in target:
                 name, sub = target.split('#', 1)
             else:
@@ -108,8 +112,8 @@ def check_callout_table(files):
     return adj, tb
 
 
-def check_layout(files):
-    """v11.0 顶部布局：PPT 表默认折叠、97 速记卡与知识地图顺序正确。"""
+def check_layout(files, base):
+    """v12.0 顶部布局：PPT 表折叠、97 速记卡在前、00 顶部嵌入 Canvas。"""
     bad = []
     for f in files:
         if f.name[:2] not in CHAPTER_PREFIXES:
@@ -131,11 +135,36 @@ def check_layout(files):
         lines = p97.read_text(encoding='utf-8').splitlines()
         def pos(prefix):
             return next((i for i, l in enumerate(lines) if l.startswith(prefix)), -1)
-        c, m, a = pos('## 🎯 考前英文速记卡'), pos('## 🗺️ 知识地图'), pos('## 📖 快速跳到某个字母')
-        if not (0 <= c < m < a):
-            bad.append((p97.name, 'top order should be card < mindmap < A-Z'))
-        if sum(1 for l in lines if '- 📘 [[' in l) < 5:
-            bad.append((p97.name, 'mindmap missing chapter nodes'))
+        c, a = pos('## 🎯 考前英文速记卡'), pos('## 📖 快速跳到某个字母')
+        if not (0 <= c < a):
+            bad.append((p97.name, 'top order should be card < A-Z'))
+        if any(l.startswith('## 🗺️ 知识地图') for l in lines):
+            bad.append((p97.name, 'tree mindmap should be in canvas, not in 97'))
+
+    p00 = next((f for f in files if f.name.startswith('00-')), None)
+    if p00:
+        lines = p00.read_text(encoding='utf-8').splitlines()
+        h1 = next((i for i, l in enumerate(lines) if l.startswith('# ')), -1)
+        emb = next((i for i, l in enumerate(lines) if l.startswith('![[') and '.canvas' in l), -1)
+        if not (0 <= h1 < emb):
+            bad.append((p00.name, 'canvas embed must come right after H1'))
+
+    canvases = list(base.glob('*.canvas'))
+    if not canvases:
+        bad.append(('canvas', 'missing knowledge map canvas'))
+    for c in canvases:
+        try:
+            data = json.loads(c.read_text(encoding='utf-8'))
+        except Exception:
+            bad.append((c.name, 'invalid canvas JSON'))
+            continue
+        if len(data.get('nodes', [])) < 10 or len(data.get('edges', [])) < 5:
+            bad.append((c.name, 'too few canvas nodes/edges'))
+        vault_root = base.parent.parent
+        if (vault_root / '.obsidian').is_dir():
+            for n in data.get('nodes', []):
+                if n.get('type') == 'file' and not (vault_root / n.get('file', '')).exists():
+                    bad.append((c.name, 'canvas file node missing: ' + n.get('file', '')))
     return bad
 
 
@@ -176,7 +205,7 @@ def main():
             print('  编号断点示例', gap)
 
     adj, tb = check_callout_table(files)
-    layout = check_layout(files)
+    layout = check_layout(files, base)
     print('Callout 紧邻:', len(adj), '表格分隔错:', len(tb))
     for x in adj[:5]:
         print('  Callout', x)
