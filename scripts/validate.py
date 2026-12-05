@@ -12,6 +12,7 @@
 6. 表格分隔行正确
 7. 音标无 ? 或原词回退
 8. 图片嵌入（准则二）目标文件存在（含 attachments/）
+9. 英文资产底线：00/98/99 文件齐全；每章（含英文术语）至少 1 个本节词汇反链框且指向 98 块锚点
 
 退出码: 0 = 全部通过, 1 = 有错误
 """
@@ -111,6 +112,27 @@ def check_sections(files):
                     continue
                 no_cn.append((f.name, title, l[:60]))
     return total, bad, empty_mix, empty_word, no_mnem, no_cn
+
+
+def check_english_assets(files, base):
+    """英文资产底线：8 文件齐全 + 每章必须有本节词汇框（含英文术语时）。"""
+    missing = []
+    names = [f.name for f in files]
+    for prefix in ('00-', '98-', '99-'):
+        if not any(n.startswith(prefix) for n in names):
+            missing.append((prefix + '文件', 'missing'))
+    for f in files:
+        if f.name[:2] not in CHAPTER_PREFIXES:
+            continue
+        raw = f.read_text(encoding='utf-8')
+        txt = re.sub(r'```.*?```', '', raw, flags=re.S)
+        if not re.search(r'[A-Za-z]{3,}', txt):
+            continue
+        if '[!tip] 🔤 本节词汇' not in raw:
+            missing.append((f.name, 'no 本节词汇 callout'))
+        elif not re.search(r'\[\[98-必备单词总表#\^w\d+\|', raw):
+            missing.append((f.name, '本节词汇 no 98 anchor link'))
+    return missing
 
 
 def check_cards(base):
@@ -255,6 +277,11 @@ def main():
         for x in no_cn[:8]:
             print('  缺中文', x)
 
+    assets = check_english_assets(files, base)
+    print('英文资产缺失:', len(assets))
+    for x in assets[:10]:
+        print('  英文资产', x)
+
     card = check_cards(base)
     if card:
         n, bad, gap, ipa_bad = card
@@ -274,7 +301,7 @@ def main():
         print('  布局', x)
 
     ok = (not broken and not bad4 and not empty and not empty_word and not no_mnem
-          and not no_cn and not adj and not tb and not layout)
+          and not no_cn and not adj and not tb and not layout and not assets)
     if card:
         ok = ok and not card[1] and not card[2] and not card[3]
     print('\n结果:', '全部通过 ✅' if ok else '存在错误 ❌')
