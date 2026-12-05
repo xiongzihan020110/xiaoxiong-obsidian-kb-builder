@@ -51,11 +51,11 @@ xiaoxiong-obsidian-kb-builder/
 ├── install.sh / install.ps1          自动安装脚本
 ├── references/
 │   ├── format-constitution.md        格式宪法（含新旧知识双向关联规则）
-│   ├── workflow-replicate.md         复刻流程（7 步，8 md + 1 canvas）
+│   ├── workflow-replicate.md         复刻流程（7 步，8 md，无 canvas）
 │   ├── workflow-append.md            新增流程（3 场景 + 第 0.5 步关联旧知识）
 │   └── workflow-install.md           安装/更新本技能流程
 ├── assets/
-│   └── 99-提示词模板.md              通用母版（v10.0，含 {{占位符}}）
+│   └── 99-提示词模板.md              通用母版（v14.0，含 {{占位符}}）
 └── scripts/
     └── validate.py                   全量校验脚本
 ```
@@ -77,8 +77,8 @@ xiaoxiong-obsidian-kb-builder/
 
 ## 实测基线
 
-在原始的"1033 大数据管理"知识库上实测：8 md + 1 canvas（00 + 01~05 + 98 + 99 + 100-知识地图.canvas）、7040 双链、0 断链、98 节四块、763 记忆卡、0 格式错误。
-v10.0 起工具页已合并拆分：95 跨章对比并入 00 总目录，98 速记卡并入 98 单词总表，96 自测题拆到每章最后。v12.0 起知识地图改为 Canvas 可视化导图，嵌在 00 总目录最前。
+在原始的"1033 大数据管理"知识库上实测：8 md（00 + 01~05 + 98 + 99，无 .canvas）、7040+ 双链、0 断链、98 节四块、763 记忆卡、0 格式错误。
+v10.0 起工具页已合并拆分：95 跨章对比并入 00 总目录，98 速记卡并入 98 单词总表，96 自测题拆到每章最后。v14.0 起知识地图改为 00 总目录最前的可点击双链树（Obsidian 大纲视图可当思维导图），不再生成 .canvas 文件。
 
 ## 许可与来源
 

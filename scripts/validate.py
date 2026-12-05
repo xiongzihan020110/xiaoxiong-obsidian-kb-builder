@@ -14,7 +14,7 @@
 
 退出码: 0 = 全部通过, 1 = 有错误
 """
-import sys, re, json
+import sys, re
 from pathlib import Path
 
 CHAPTER_PREFIXES = ('01', '02', '03', '04', '05', '06', '07', '08', '09')
@@ -37,10 +37,6 @@ def check_links(files, base, anchors, titles):
         for lk in re.findall(r'\[\[([^\]]+)\]\]', txt):
             total += 1
             target = lk.replace('\\|', '|').split('|')[0].strip()
-            if target.lower().endswith('.canvas'):
-                if not (base / target).exists():
-                    broken.append((f.name, target, 'no canvas'))
-                continue
             if '#' in target:
                 name, sub = target.split('#', 1)
             else:
@@ -113,7 +109,7 @@ def check_callout_table(files):
 
 
 def check_layout(files, base):
-    """v12.0 顶部布局：PPT 表折叠、98 速记卡在前、00 顶部嵌入 Canvas。"""
+    """v14.0 顶部布局：PPT 表折叠、98 速记卡在前、00 顶部双链知识地图（无 Canvas）。"""
     bad = []
     for f in files:
         if f.name[:2] not in CHAPTER_PREFIXES:
@@ -139,32 +135,26 @@ def check_layout(files, base):
         if not (0 <= c < a):
             bad.append((p97.name, 'top order should be card < A-Z'))
         if any(l.startswith('## 🗺️ 知识地图') for l in lines):
-            bad.append((p97.name, 'tree mindmap should be in canvas, not in 97'))
+            bad.append((p97.name, 'tree mindmap must be in MOC, not in 98'))
 
     p00 = next((f for f in files if f.name.startswith('00-')), None)
     if p00:
         lines = p00.read_text(encoding='utf-8').splitlines()
         h1 = next((i for i, l in enumerate(lines) if l.startswith('# ')), -1)
-        emb = next((i for i, l in enumerate(lines) if l.startswith('![[') and '.canvas' in l), -1)
-        if not (0 <= h1 < emb):
-            bad.append((p00.name, 'canvas embed must come right after H1'))
-
-    canvases = list(base.glob('*.canvas'))
-    if not canvases:
-        bad.append(('canvas', 'missing knowledge map canvas'))
-    for c in canvases:
-        try:
-            data = json.loads(c.read_text(encoding='utf-8'))
-        except Exception:
-            bad.append((c.name, 'invalid canvas JSON'))
-            continue
-        if len(data.get('nodes', [])) < 10 or len(data.get('edges', [])) < 5:
-            bad.append((c.name, 'too few canvas nodes/edges'))
-        vault_root = base.parent.parent
-        if (vault_root / '.obsidian').is_dir():
-            for n in data.get('nodes', []):
-                if n.get('type') == 'file' and not (vault_root / n.get('file', '')).exists():
-                    bad.append((c.name, 'canvas file node missing: ' + n.get('file', '')))
+        mp = next((i for i, l in enumerate(lines) if l.startswith('## 🗺️ 知识地图')), -1)
+        if not (0 <= h1 < mp):
+            bad.append((p00.name, 'link mindmap must come right after H1'))
+        else:
+            end = next((i for i in range(mp + 1, len(lines)) if lines[i].startswith('## ')), len(lines))
+            nodes = [l for l in lines[mp + 1:end] if '[[' in l]
+            if len(nodes) < 30:
+                bad.append((p00.name, 'link mindmap too few nodes: %d' % len(nodes)))
+            if not any(l.startswith('- ') for l in nodes):
+                bad.append((p00.name, 'link mindmap lacks bullet nodes'))
+        if any('.canvas' in l for l in lines):
+            bad.append((p00.name, 'canvas embed/reference should be removed'))
+    if list(base.glob('*.canvas')):
+        bad.append(('canvas', 'v14.0 forbids .canvas files; use link mindmap'))
     return bad
 
 
