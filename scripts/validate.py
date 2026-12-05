@@ -78,7 +78,7 @@ def check_four_blocks(files):
 
 
 def check_cards(base):
-    p = base / '97-必备单词总表.md'
+    p = base / '98-必备单词总表.md'
     if not p.exists():
         return None
     t = p.read_text(encoding='utf-8')
@@ -113,7 +113,7 @@ def check_callout_table(files):
 
 
 def check_layout(files, base):
-    """v12.0 顶部布局：PPT 表折叠、97 速记卡在前、00 顶部嵌入 Canvas。"""
+    """v12.0 顶部布局：PPT 表折叠、98 速记卡在前、00 顶部嵌入 Canvas。"""
     bad = []
     for f in files:
         if f.name[:2] not in CHAPTER_PREFIXES:
@@ -130,7 +130,7 @@ def check_layout(files, base):
         if sum(1 for l in seg if l.startswith('> |')) < 3:
             bad.append((f.name, 'folded table rows missing > prefix'))
 
-    p97 = next((f for f in files if f.name.startswith('97-')), None)
+    p97 = next((f for f in files if f.name.startswith('98-')), None)
     if p97:
         lines = p97.read_text(encoding='utf-8').splitlines()
         def pos(prefix):
