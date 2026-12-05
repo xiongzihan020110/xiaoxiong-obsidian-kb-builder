@@ -11,6 +11,7 @@
 5. Callout 无紧邻合并
 6. 表格分隔行正确
 7. 音标无 ? 或原词回退
+8. 图片嵌入（准则二）目标文件存在（含 attachments/）
 
 退出码: 0 = 全部通过, 1 = 有错误
 """
@@ -37,6 +38,14 @@ def check_links(files, base, anchors, titles):
         for lk in re.findall(r'\[\[([^\]]+)\]\]', txt):
             total += 1
             target = lk.replace('\\|', '|').split('|')[0].strip()
+            # v16.0 准则二：图片嵌入 ![[x.png]] 按图片文件校验，支持 attachments/ 子目录
+            if re.search(r'\.(png|jpe?g|gif|webp|svg|bmp)$', target, re.I):
+                # 99 提示词模板里的 ![[图片名.png]] 是写法示例，不是真实附件
+                if f.name.startswith('99-'):
+                    continue
+                if not (base / target).exists() and not (base / 'attachments' / target).exists():
+                    broken.append((f.name, target, 'no image'))
+                continue
             if '#' in target:
                 name, sub = target.split('#', 1)
             else:
