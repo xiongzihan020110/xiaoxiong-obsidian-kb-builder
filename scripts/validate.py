@@ -108,6 +108,37 @@ def check_callout_table(files):
     return adj, tb
 
 
+def check_layout(files):
+    """v11.0 顶部布局：PPT 表默认折叠、97 速记卡与知识地图顺序正确。"""
+    bad = []
+    for f in files:
+        if f.name[:2] not in CHAPTER_PREFIXES:
+            continue
+        lines = f.read_text(encoding='utf-8').splitlines()
+        idx = next((i for i, l in enumerate(lines) if l.startswith('## 📋 PPT 页码对照表')), None)
+        if idx is None:
+            bad.append((f.name, 'no PPT table heading'))
+            continue
+        end = next((i for i in range(idx + 1, len(lines)) if lines[i].startswith('## ')), len(lines))
+        seg = [l for l in lines[idx + 1:end] if l.strip()]
+        if not seg or not seg[0].startswith('> [!note]-'):
+            bad.append((f.name, 'PPT table not folded'))
+        if sum(1 for l in seg if l.startswith('> |')) < 3:
+            bad.append((f.name, 'folded table rows missing > prefix'))
+
+    p97 = next((f for f in files if f.name.startswith('97-')), None)
+    if p97:
+        lines = p97.read_text(encoding='utf-8').splitlines()
+        def pos(prefix):
+            return next((i for i, l in enumerate(lines) if l.startswith(prefix)), -1)
+        c, m, a = pos('## 🎯 考前英文速记卡'), pos('## 🗺️ 知识地图'), pos('## 📖 快速跳到某个字母')
+        if not (0 <= c < m < a):
+            bad.append((p97.name, 'top order should be card < mindmap < A-Z'))
+        if sum(1 for l in lines if '- 📘 [[' in l) < 5:
+            bad.append((p97.name, 'mindmap missing chapter nodes'))
+    return bad
+
+
 def main():
     if len(sys.argv) < 2:
         print('用法: python validate.py <知识库文件夹路径>')
@@ -145,11 +176,15 @@ def main():
             print('  编号断点示例', gap)
 
     adj, tb = check_callout_table(files)
+    layout = check_layout(files)
     print('Callout 紧邻:', len(adj), '表格分隔错:', len(tb))
     for x in adj[:5]:
         print('  Callout', x)
+    print('顶部布局错误:', len(layout))
+    for x in layout[:5]:
+        print('  布局', x)
 
-    ok = not broken and not bad4 and not empty and not adj and not tb
+    ok = not broken and not bad4 and not empty and not adj and not tb and not layout
     if card:
         ok = ok and not card[1] and not card[2] and not card[3]
     print('\n结果:', '全部通过 ✅' if ok else '存在错误 ❌')
