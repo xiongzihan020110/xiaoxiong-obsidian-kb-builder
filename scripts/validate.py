@@ -12,14 +12,14 @@
 6. 表格分隔行正确
 7. 音标无 ? 或原词回退
 8. 图片嵌入（准则二）目标文件存在（含 attachments/）
-9. 英文资产底线：00/98/99 文件齐全；每章（含英文术语）至少 1 个本节词汇反链框且指向 98 块锚点
+9. 英文资产底线：00/98 文件齐全（v20 起不要求 99 提示词模板）；每章（含英文术语）至少 1 个本节词汇反链框且指向 98 块锚点
 
 退出码: 0 = 全部通过, 1 = 有错误
 """
 import sys, re
 from pathlib import Path
 
-# 章节 01-97；00/98/99/100 是工具页，不按知识点结构校验
+# 章节 01-97；00/98 是工具页（v20 起不要求 99），不按知识点结构校验
 CHAPTER_PREFIXES = tuple('%02d' % i for i in range(1, 98))
 # v17: 不再使用四块标题；每节必须有易混点+知识点 callout、知识点含记忆口诀。
 # 本节词汇为可选：按用户要求，无独立词汇的节整块不显示。
@@ -115,10 +115,10 @@ def check_sections(files):
 
 
 def check_english_assets(files, base):
-    """英文资产底线：8 文件齐全 + 每章必须有本节词汇框（含英文术语时）。"""
+    """英文资产底线：00/98 齐全（不要求 99）+ 每章必须有本节词汇框（含英文术语时）。"""
     missing = []
     names = [f.name for f in files]
-    for prefix in ('00-', '98-', '99-'):
+    for prefix in ('00-', '98-'):
         if not any(n.startswith(prefix) for n in names):
             missing.append((prefix + '文件', 'missing'))
     for f in files:
