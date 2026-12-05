@@ -4,15 +4,22 @@
 
 面向使用者：完全看不懂英文课件、英语基础弱、考英文试的小白。每个知识点按「①原文·翻译·讲解 → ②易混点 → ③费曼讲解 → ④本节单词」四块展开，任何词都能点开看中文意思 + 音标。
 
+在已有知识库上**新增**内容时，技能会强制扫描旧知识，建立新旧知识的可逆双链（新小节「🔗 关联旧知识」↔ 旧小节「🔗 延伸到新知识」），并同步 MOC、95 跨章概念、97 单词总表，新增内容不再是孤岛。
+
 ## 在任何 AI 里使用（3 步）
 
 ### 第 1 步：安装 Skill
 
-任选一种：
+**已装过本技能**：直接在输入框输入 `安装 xiaoxiong-obsidian-kb-builder` 或 `更新技能`，技能会自动从 GitHub 拉取更新（覆盖前备份）。
+
+**全新 AI / 首次安装**，任选一种：
 
 - **WorkBuddy**：把本仓库整个文件夹放到 `~/.workbuddy/skills/xiaoxiong-obsidian-kb-builder/`，重启或在技能列表刷新即可。
 - **Claude Code / 其他支持 Agent Skill 的 AI**：把本仓库放到对应的 skills 目录（通常是项目 `.claude/skills/` 或用户级 `~/.claude/skills/`），目录名保持 `xiaoxiong-obsidian-kb-builder`。
 - **通用**：直接把 `SKILL.md` 和 `references/`、`assets/`、`scripts/` 一起放到 AI 约定的技能目录。
+- **一句话安装**：见 [`INSTALL.md`](INSTALL.md)，里面有带仓库地址的一句话提示词和自动安装脚本。
+
+安装完建议让 AI 输入 `安装 xiaoxiong-obsidian-kb-builder` 验证一次，确认能自更新。
 
 ### 第 2 步：一句话触发
 
@@ -39,13 +46,16 @@ python scripts/validate.py <知识库文件夹路径>
 
 ```
 xiaoxiong-obsidian-kb-builder/
-├── SKILL.md                          主入口：模式路由 + 强制确认存放位置
+├── SKILL.md                          主入口：模式路由 + 强制确认存放位置 + 安装触发
+├── INSTALL.md                        一句话跨 AI 安装说明
+├── install.sh / install.ps1          自动安装脚本
 ├── references/
-│   ├── format-constitution.md        格式宪法（唯一权威规则）
+│   ├── format-constitution.md        格式宪法（含新旧知识双向关联规则）
 │   ├── workflow-replicate.md         复刻流程（7 步）
-│   └── workflow-append.md            新增流程（3 场景）
+│   ├── workflow-append.md            新增流程（3 场景 + 第 0.5 步关联旧知识）
+│   └── workflow-install.md           安装/更新本技能流程
 ├── assets/
-│   └── 99-提示词模板.md              通用母版（含 {{占位符}}）
+│   └── 99-提示词模板.md              通用母版（v9.0，含 {{占位符}}）
 └── scripts/
     └── validate.py                   全量校验脚本
 ```
