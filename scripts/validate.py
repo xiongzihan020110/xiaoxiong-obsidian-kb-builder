@@ -153,6 +153,29 @@ def check_layout(files, base):
                 bad.append((p00.name, 'link mindmap lacks bullet nodes'))
         if any('.canvas' in l for l in lines):
             bad.append((p00.name, 'canvas embed/reference should be removed'))
+        # v15.0: 地图中每章的 ### 具体知识点节点 = 章内全部 ### 标题
+        for f in files:
+            if f.name[:2] not in CHAPTER_PREFIXES:
+                continue
+            heads = set(re.findall(r'^### ([^\n]+)', f.read_text(encoding='utf-8'), re.M))
+            seg2 = [l for l in lines if l.startswith('    - [[' + f.stem + '#')]
+            got = set()
+            for l in seg2:
+                m = re.search(r'#([^|\]]+)\|', l)
+                if m:
+                    got.add(m.group(1))
+            if heads != got:
+                bad.append((p00.name, f.name + ' map ### mismatch: missing ' + str(sorted(heads - got)[:3])))
+    # v15.0: 每章「本章导航」必须展开到全部 ### 具体知识点
+    for f in files:
+        if f.name[:2] not in CHAPTER_PREFIXES:
+            continue
+        txt = f.read_text(encoding='utf-8')
+        heads = set(re.findall(r'^### ([^\n]+)', txt, re.M))
+        nav = txt.split('## 📖 本章导航', 1)[1].split('\n## ', 1)[0] if '## 📖 本章导航' in txt else ''
+        got = set(re.findall(r'^  - \[\[#([^|\]]+)\|', nav, re.M))
+        if heads != got:
+            bad.append((f.name, 'nav ### mismatch: missing ' + str(sorted(heads - got)[:3])))
     if list(base.glob('*.canvas')):
         bad.append(('canvas', 'v14.0 forbids .canvas files; use link mindmap'))
     return bad
