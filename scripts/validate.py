@@ -5,8 +5,8 @@
 
 检查项:
 1. 双链 0 断链 (文件存在 / 标题存在 / 块锚点存在)
-2. 知识点小节四块结构齐全且有序
-3. 易混点每节非空
+2. 知识点小节结构齐全：无①②③④四级标题、有易混点/知识点/本节词汇 callout、知识点含记忆口诀
+3. 易混点每节非空、无空词汇块（本节无独立词汇）、英文条目有中文对照
 4. 记忆卡格式与块锚点连续编号
 5. Callout 无紧邻合并
 6. 表格分隔行正确
@@ -18,8 +18,12 @@
 import sys, re
 from pathlib import Path
 
-CHAPTER_PREFIXES = ('01', '02', '03', '04', '05', '06', '07', '08', '09')
-BLOCK_MARKS = ['① 原文', '② 易混点', '③ 费曼讲解', '④ 本节单词']
+# 章节 01-97；00/98/99/100 是工具页，不按知识点结构校验
+CHAPTER_PREFIXES = tuple('%02d' % i for i in range(1, 98))
+# v17: 不再使用四块标题；每节必须有易混点+知识点 callout、知识点含记忆口诀。
+# 本节词汇为可选：按用户要求，无独立词汇的节整块不显示。
+REQUIRED_CALLOUTS = ['[!warning] ⚠️ 易混点', '[!tip] 💡 知识点']
+OPTIONAL_CALLOUT = '[!tip] 🔤 本节词汇'
 
 
 def collect(files):
@@ -62,24 +66,51 @@ def check_links(files, base, anchors, titles):
     return total, broken
 
 
-def check_four_blocks(files):
-    total, bad, empty_mix = 0, [], []
+def check_sections(files):
+    """v17: 每节结构 = 无四块标题 + 三类 callout 齐全 + 知识点含口诀 + 易混点非空 + 无空词汇块。"""
+    total, bad, empty_mix, empty_word, no_mnem, no_cn = 0, [], [], [], [], []
     for f in files:
         if f.name[:2] not in CHAPTER_PREFIXES:
             continue
         txt = f.read_text(encoding='utf-8')
+        # 全局：禁止四块四级标题、费曼讲透旧称、空词汇块
+        for i, l in enumerate(txt.splitlines(), 1):
+            if re.match(r'^#### [①②③④] ', l):
+                bad.append((f.name, 'L%d' % i, 'old ①②③④ heading'))
+            if '费曼讲透' in l:
+                bad.append((f.name, 'L%d' % i, 'old 费曼讲透 wording'))
+            if '本节无独立词汇' in l:
+                empty_word.append((f.name, 'L%d' % i))
         for b in re.split(r'(?=^### )', txt, flags=re.M):
             if not b.startswith('### '):
                 continue
             title = b.split('\n', 1)[0][4:].strip()
             total += 1
-            for m in BLOCK_MARKS:
-                if '#### ' + m not in b:
-                    bad.append((f.name, title, 'missing ' + m))
-            seg = b.split('#### ② 易混点', 1)[1].split('#### ③', 1)[0] if '#### ② 易混点' in b else ''
+            for c in REQUIRED_CALLOUTS:
+                if c not in b:
+                    bad.append((f.name, title, 'missing ' + c))
+            # 空词汇块判定：若出现词汇 callout，则必须含双链（不能是"本节无独立词汇"占位）
+            if OPTIONAL_CALLOUT in b:
+                vseg = b.split(OPTIONAL_CALLOUT, 1)[1].split('[!', 1)[0]
+                if '[[98-' not in vseg:
+                    empty_word.append((f.name, title, 'vocab block has no links'))
+            seg = b.split('[!warning] ⚠️ 易混点', 1)[1].split('[!tip]', 1)[0] if '[!warning] ⚠️ 易混点' in b else ''
             if not re.findall(r'^> - ', seg, re.M):
                 empty_mix.append((f.name, title))
-    return total, bad, empty_mix
+            kp = b.split('[!tip] 💡 知识点', 1)[1].split('[!tip]', 1)[0] if '[!tip] 💡 知识点' in b else ''
+            if '**记忆口诀**' not in kp:
+                no_mnem.append((f.name, title))
+            # 英文条目必须有中文对照：统计 ① 区（callout 之前）的英文行
+            body = b.split('> [!warning]', 1)[0]
+            for l in body.splitlines():
+                if not (l.startswith('- ') or l.startswith('> - ')):
+                    continue
+                if not re.search(r'[A-Za-z]{4,}', l):
+                    continue
+                if '[[' in l or re.search(r'[\u4e00-\u9fff]', l):
+                    continue
+                no_cn.append((f.name, title, l[:60]))
+    return total, bad, empty_mix, empty_word, no_mnem, no_cn
 
 
 def check_cards(base):
@@ -209,13 +240,20 @@ def main():
     for b in broken[:15]:
         print('  断链', b)
 
-    sec_n, bad4, empty = check_four_blocks(files)
+    sec_n, bad4, empty, empty_word, no_mnem, no_cn = check_sections(files)
     if sec_n:
-        print('知识点小节:', sec_n, '四块错误:', len(bad4), '易混点空:', len(empty))
-        for x in bad4[:10]:
-            print('  四块', x)
-        for x in empty[:10]:
+        print('知识点小节:', sec_n, '结构错误:', len(bad4), '易混点空:', len(empty),
+              '空词汇块:', len(empty_word), '无口诀:', len(no_mnem), '英文缺中文:', len(no_cn))
+        for x in bad4[:8]:
+            print('  结构', x)
+        for x in empty[:8]:
             print('  易混空', x)
+        for x in empty_word[:8]:
+            print('  空词汇', x)
+        for x in no_mnem[:8]:
+            print('  无口诀', x)
+        for x in no_cn[:8]:
+            print('  缺中文', x)
 
     card = check_cards(base)
     if card:
@@ -235,7 +273,8 @@ def main():
     for x in layout[:5]:
         print('  布局', x)
 
-    ok = not broken and not bad4 and not empty and not adj and not tb and not layout
+    ok = (not broken and not bad4 and not empty and not empty_word and not no_mnem
+          and not no_cn and not adj and not tb and not layout)
     if card:
         ok = ok and not card[1] and not card[2] and not card[3]
     print('\n结果:', '全部通过 ✅' if ok else '存在错误 ❌')
